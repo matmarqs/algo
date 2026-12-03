@@ -1,5 +1,5 @@
 CC := gcc
-CFLAGS := -O0 -ggdb -Wall -Wextra -std=c99
+CFLAGS := -O0 -ggdb -Wall -Wextra -Werror -std=c99
 
 .PHONY: usage clean
 
