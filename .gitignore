@@ -1,7 +1,10 @@
+#Ignore Emacs trash
+**/\#*
+
 # Ignore nix files
 **/*.nix
 
-# ignore pdf files
+# Ignore pdf files
 **/*.pdf
 
 # Haskell files
