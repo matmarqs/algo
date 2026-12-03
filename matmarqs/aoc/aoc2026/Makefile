@@ -1,11 +1,12 @@
 CC := gcc
 CFLAGS := -O0 -ggdb -Wall -Wextra -std=c99
 
-.PHONY: all clean
+.PHONY: usage clean
 
-all: 01.1-ids.out 01.2-ids.out
+usage:
+	@echo 'Usage: make <01.1-ids.out>'
 
-%.out: %.c
+%.out: %.c utils.h
 	$(CC) $(CFLAGS) $< -o $@
 
 clean:
