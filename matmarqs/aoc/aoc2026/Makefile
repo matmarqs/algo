@@ -10,4 +10,4 @@ usage:
 	$(CC) $(CFLAGS) $< -o $@
 
 clean:
-	rm *.out
+	rm -f *.out *\~
