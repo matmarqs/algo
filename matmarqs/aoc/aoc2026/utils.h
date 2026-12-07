@@ -1,3 +1,5 @@
+#include "../../utils/stack/stack.h"
+
 #define IMPLEMENT_UTILS() \
     int modulo(int a, int b) { \
         int result = a % b; \
