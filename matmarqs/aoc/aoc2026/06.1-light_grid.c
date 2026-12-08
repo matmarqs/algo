@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <stdbool.h>
+#include <math.h> // sqrt
 
 #include "utils.h"
 IMPLEMENT_UTILS();
@@ -27,23 +28,120 @@ void add_connection(int u, int v) {
 }
 
 bool
-solve(int *N, Light_t lights[SIZE], Stack_t *two, Stack_t *three, Stack_t *four)
+solve(int *pN, Light_t lights[SIZE], int *light_start)
 {
-    if (*N == 3) {
-        global_final_answer = stack_peek(four);
+    int N = *pN;
+    if (N == 3) {
+        Light_t *corner = &lights[*light_start];
+        Light_t *border = &lights[corner->connections[0]];
+        for (int v = 0; v < 3; v++) {
+            int inner_i = border->connections[v];
+            Light_t *inner = &lights[inner_i];
+            if (inner->order == 4) {
+                global_final_answer = inner_i;
+                return true;
+            }
+        }
+        fprintf(stderr, "The answer was not found, what the fuck?\n");
+        exit(EXIT_FAILURE);
         return true;
     }
     else if (N > 3 && (N % 2 == 1)) {
-        while (!stack_is_empty(two)) {
-            int prev = stack_pop(two);
-            int curr = lights[prev].connections[1];
-            lights[prev].order--;
-            while (lights[curr].order == 3) {
-                lights
-                for (int v = 0; v < lights[curr].order; v++) {
+        int new_two[4] = { 0 };
+        int ntwo = 0;
+        int turns = 0;
+        int start_i = *light_start;
+        while (turns < 4) {
+            int prev_i = start_i;
+            Light_t *prev = &lights[prev_i];
+            // Check if curr_i has order 3, because we need to go through the 4 borders
+            int curr_i = 0;
+            for (int i = 0; i < prev->order; i++) {
+                if (lights[prev->connections[i]].order == 3) {
+                    curr_i = prev->connections[i];
+                    break;
+                }
+            }
+            lights[prev_i].order = -2;  // already processed corner will have order -2
+            Light_t *curr = &lights[curr_i];
+            bool first_inner = true;
+            bool stop = false;
+            int n_middle = 0;
+            while (!stop) {
+                stop = true;
+                curr->order = -3;  // already processed border will have order -3
+                int next_i = -1;
+                Light_t *next = NULL;
+                for (int v = 0; v < 3; v++) {
+                    // neighbor will have order 2, 3 or 4
+                    // 2: it was the prev
+                    // 3: the next one on the border
+                    // 4: the inner one
+                    int neigh_i = curr->connections[v];
+                    Light_t *neighbor = &lights[neigh_i];
+                    if (abs(neighbor->order) == 2 && neigh_i != prev_i) {
+                        turns++;
+                        //printf("%d -> %d\n", start_i, neigh_i);
+                        start_i = neigh_i;
+                    }
+                    else if (neighbor->order == 3) {
+                        stop = false;
+                        next = neighbor;
+                        next_i = neigh_i;
+                    }
+                    else if (neighbor->order == 4) {
+                        if (first_inner) {
+                            // the first inner will be the inner corner
+                            // it will go on the 'two' stack
+                            new_two[ntwo++] = neigh_i;
+                            first_inner = false;
+                        }
+                        else {
+                            // We only do this for the N-4 middle border elements
+                            if (n_middle < N - 4) {
+                                // the other inners we remove the connection to have order 3
+                                // remove connection of neighbor to current
+                                int target_k = -1;
+                                for (int k = 0; k < 4; k++) {
+                                    if (neighbor->connections[k] == curr_i) {
+                                        target_k = k;
+                                        break;
+                                    }
+                                }
+                                for (int k = target_k + 1; k < 4; k++) {
+                                    neighbor->connections[k-1] = neighbor->connections[k];
+                                }
+                                neighbor->order--;
+                                n_middle++;
+                            }
+                        }
+                    }
+                }
+                if (next) {
+                    prev_i = curr_i;
+                    prev = curr;
+                    curr_i = next_i;
+                    curr = next;
                 }
             }
         }
+        // sanity check
+        if (ntwo != 4) {
+            fprintf(stderr, "For some reason there are not 4 inner corners\n");
+            exit(EXIT_FAILURE);
+        }
+        // post-process on new_two and 'two' stack
+        for (int i = 0; i < 4; i++) {
+            int k = 0;
+            for (int v = 0; v < 4; v++) {
+                if (lights[lights[new_two[i]].connections[v]].order == 3) {
+                    lights[new_two[i]].connections[k++] = lights[new_two[i]].connections[v];
+                }
+            }
+            lights[new_two[i]].order = 2;
+        }
+        *pN = N - 2;
+        *light_start = new_two[0];
     }
     else if (N % 2 == 0) {
         fprintf(stderr, "N cannot be even\n");
@@ -115,34 +213,32 @@ int main(int argc, char *argv[]) {
     }
     free(line);
 
-    Stack_t *two = stack_create(SIZE);
-    Stack_t *three = stack_create(SIZE);
-    Stack_t *four = stack_create(SIZE);
-
     int N = 0;
+    int light_start = 0;
     for (int i = 0; i < SIZE; i++) {
         if (lights[i].order)
             N++;
         if (lights[i].order == 2) {
-            stack_push(two, i);
-        }
-        else if (lights[i].order == 3) {
-            stack_push(three, i);
-        }
-        else if (lights[i].order == 4) {
-            stack_push(four, i);
+            light_start = i;
         }
     }
+    N = (int) sqrt(N);
 
     bool done = false;
     while (!done) {
-        done = solve(&N, lights, two, three, four);
+        done = solve(&N, lights, &light_start);
+        /*
+        printf("light_start = %d\n", light_start);
+        for (int i = 1; i <= 25; i++) {
+            Light_t l = lights[i];
+            printf("lights[%d] = {.order=%d, .connections={%d,%d,%d,%d}}\n",
+                   i, l.order,
+                   l.connections[0], l.connections[1], l.connections[2], l.connections[3]);
+        }
+        */
     }
 
     printf("%d\n", global_final_answer);
 
-    stack_free(two);
-    stack_free(three);
-    stack_free(four);
     return 0;
 }
