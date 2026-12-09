@@ -1,0 +1,40 @@
+symmetries of a square are 8:
+
+i,j
+N-1-i,j
+i,N-1-j
+N-1-i,N-1-j
+j,i
+N-1-j,i
+j,N-1-i
+N-1-j,N-1-i
+
+----------
+
+0,0 0,1 0,2 ...   0,N-3,    0,N-2  0,N-1
+            ...   0,N-3,    1,N-2  1,N-1     k=N: k + 1 - N
+            ...   0,N-3,    2,N-2  2,N-1 k+2 k=N+1
+            ...    |         |      |
+            ... N-1,N-3,  N-1,N-2  N-1,N-1   k=N+(N-1)-1
+                         k=2N-1: k-N=N-1
+
+def coord(k, N):
+    if 0 <= k <= N-1:
+        return (0,k)
+    if N-1 < k <= 2*(N-1):
+        return (k-(N-1), N-1)
+    if 2*(N-1) < k <= 3*(N-1):
+        return (N-1, 3*N-3-k);
+    if 3*(N-1) < k < 4*(N-1):
+        return (4*(N-1)-k, 0)
+    if k >= 4*(N-1):
+        return (1,1) + coord(k-4*(N-1),N-2)
+
+N-1, 3N-1-N
+
+x - (2N - 2) = N-1
+x = 3N-3
+
+3N-3-(3N-3)
+
+4*(N-1) - 4*(N-1)
