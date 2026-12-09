@@ -21,6 +21,10 @@ Light_t lights[SIZE] = { 0 };
 
 int global_final_answer = 0;
 int global_N;
+int light_next = -1;
+
+int src[3][2] = {{-1,-1}, {-1,-1}, {-1,-1}};  // coords for IDs 1,2,3
+int p2026[2] = {-1,-1};                       // coord for ID 2026
 
 typedef long long ll;
 
@@ -30,17 +34,17 @@ void add_connection(int u, int v) {
 }
 
 /*
-def coord(k, N):
-    if 0 <= k <= N-1:
-        return (0,k)
-    if N-1 < k <= 2*(N-1):
-        return (k-(N-1), N-1)
-    if 2*(N-1) < k <= 3*(N-1):
-        return (N-1, 3*(N-1)-k);
-    if 3*(N-1) < k < 4*(N-1):
-        return (4*(N-1)-k, 0)
-    if k >= 4*(N-1):
-        return (1,1) + coord(k-4*(N-1),N-2)
+  def coord(k, N):
+  if 0 <= k <= N-1:
+  return (0,k)
+  if N-1 < k <= 2*(N-1):
+  return (k-(N-1), N-1)
+  if 2*(N-1) < k <= 3*(N-1):
+  return (N-1, 3*(N-1)-k);
+  if 3*(N-1) < k < 4*(N-1):
+  return (4*(N-1)-k, 0)
+  if k >= 4*(N-1):
+  return (1,1) + coord(k-4*(N-1),N-2)
 */
 
 int coord_x(int k, int N) {
@@ -86,10 +90,16 @@ int coord_y(int k, int N) {
 }
 
 void verify_coord_print(int id, int steps) {
-    if (id != 1 && id != 2 && id != 3 /*&& id != 7 */ && id != 2026) {
-        return;
+    if (id == 1 || id == 2 || id == 3) {
+        src[id-1][0] = coord_x(steps, global_N);
+        src[id-1][1] = coord_y(steps, global_N);
+        printf("coord(id=%d) = %d,%d\n", id, coord_x(steps, global_N), coord_y(steps, global_N));
     }
-    printf("coord(id=%d) = %d,%d\n", id, coord_x(steps, global_N), coord_y(steps, global_N));
+    else if (id == 2026) {
+        p2026[0] = coord_x(steps, global_N);
+        p2026[1] = coord_y(steps, global_N);
+        printf("coord(id=%d) = %d,%d\n", id, coord_x(steps, global_N), coord_y(steps, global_N));
+    }
 }
 
 bool
@@ -122,17 +132,24 @@ solve(int *pN, Light_t lights[SIZE], int *light_start, int *num_steps)
             verify_coord_print(prev_i, *num_steps);
             // Check if curr_i has order 3, because we need to go through the 4 borders
             int curr_i = 0;
-            for (int i = 0; i < prev->order; i++) {
-                if (lights[prev->connections[i]].order == 3) {
-                    curr_i = prev->connections[i];
-                    break;
+            if (turns == 0 && light_next != -1) {
+                curr_i = light_next;
+            }
+            else {
+                for (int i = 0; i < prev->order; i++) {
+                    if (lights[prev->connections[i]].order == 3) {
+                        curr_i = prev->connections[i];
+                        break;
+                    }
                 }
             }
+            //printf("curr_i = %d\n", curr_i);
             lights[prev_i].order = -2;  // already processed corner will have order -2
             Light_t *curr = &lights[curr_i];
             *num_steps += 1;
             verify_coord_print(curr_i, *num_steps);
             bool first_inner = true;
+            bool second_inner = true;
             bool stop = false;
             int n_middle = 0;
             while (!stop) {
@@ -165,6 +182,10 @@ solve(int *pN, Light_t lights[SIZE], int *light_start, int *num_steps)
                             first_inner = false;
                         }
                         else {
+                            if (turns == 0 && second_inner) {
+                                light_next = neigh_i;
+                                second_inner = false;
+                            }
                             // We only do this for the N-4 middle border elements
                             if (n_middle < N - 4) {
                                 // the other inners we remove the connection to have order 3
@@ -222,6 +243,46 @@ solve(int *pN, Light_t lights[SIZE], int *light_start, int *num_steps)
         exit(EXIT_FAILURE);
     }
     return false;
+}
+
+void find_2026_coords() {
+    int target[3][2] = {{47,30}, {29,59}, {56,35}};
+
+    int mats[8][2][2] = {
+        {{ 1, 0}, {0, 1}},   // identity            (i,j) -> ( i,  j)
+        {{-1, 0}, {0, 1}},   // reflect vertical    (i,j) -> (-i,  j)
+        {{ 1, 0}, {0,-1}},   // reflect horizontal  (i,j) -> ( i, -j)
+        {{-1, 0}, {0,-1}},   // rotate 180          (i,j) -> (-i, -j)
+        {{ 0, 1}, { 1,0}},   // main diagonal       (i,j) -> ( j,  i)
+        {{ 0,-1}, { 1,0}},   // rotate 90° CCW      (i,j) -> (-j,  i)
+        {{ 0, 1}, {-1,0}},   // rotate 90° CW       (i,j) -> ( j, -i)
+        {{ 0,-1}, {-1,0}},   // anti-diagonal       (i,j) -> (-j, -i)
+    };
+
+    for (int m = 0; m < 8; m++) {
+        int a = mats[m][0][0], b = mats[m][0][1];
+        int c = mats[m][1][0], d = mats[m][1][1];
+
+        int tx = target[0][0] - (a*src[0][0] + b*src[0][1]);
+        int ty = target[0][1] - (c*src[0][0] + d*src[0][1]);
+
+        int ok = 1;
+        for (int k = 1; k < 3; k++) {
+            int X = a*src[k][0] + b*src[k][1] + tx;
+            int Y = c*src[k][0] + d*src[k][1] + ty;
+            if (X != target[k][0] || Y != target[k][1]) {
+                ok = 0;
+                break;
+            }
+        }
+
+        if (ok) {
+            int X = a*p2026[0] + b*p2026[1] + tx;
+            int Y = c*p2026[0] + d*p2026[1] + ty;
+            printf("ID 2026 -> %d,%d\n", X, Y);
+            break;
+        }
+    }
 }
 
 int main(int argc, char *argv[]) {
@@ -300,18 +361,19 @@ int main(int argc, char *argv[]) {
     while (!done) {
         done = solve(&N, lights, &light_start, &num_steps);
         /*
-        printf("light_start = %d\n", light_start);
-        for (int i = 1; i <= 25; i++) {
-            Light_t l = lights[i];
-            printf("lights[%d] = {.order=%d, .connections={%d,%d,%d,%d}}\n",
-                   i, l.order,
-                   l.connections[0], l.connections[1], l.connections[2], l.connections[3]);
-        }
+          printf("light_start = %d\n", light_start);
+          for (int i = 1; i <= 25; i++) {
+          Light_t l = lights[i];
+          printf("lights[%d] = {.order=%d, .connections={%d,%d,%d,%d}}\n",
+          i, l.order,
+          l.connections[0], l.connections[1], l.connections[2], l.connections[3]);
+          }
         */
     }
-    printf("num_steps = %d\n", num_steps);
+    //printf("num_steps = %d\n", num_steps+9);
 
-    printf("%d\n", global_final_answer);
+    printf("middle_element = %d\n", global_final_answer);
+    find_2026_coords(N);
 
     return 0;
 }
