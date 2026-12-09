@@ -162,29 +162,32 @@
         } \
     }
 
-// Hash function for integers or chars
-size_t int_hash(int key) {
-    return (size_t)(key * 31LL);
-}
-
-// Equality function for integers or chars
-bool int_equals(int a, int b) {
-    return a == b;
-}
-
-// Hash function for strings (djb2 algorithm)
-size_t str_hash(char *key) {
-    size_t hash = 5381;
-    int c;
-    while ((c = *key++)) {
-        hash = ((hash << 5) + hash) + c; // hash * 33 + c
+#ifndef INT_STR_HASH_FUNCS
+#define INT_STR_HASH_FUNCS()                                        \
+    /* Hash function for integers or chars */                       \
+    size_t int_hash(int key) {                                      \
+        return (size_t)(key * 31LL);                                \
+    }                                                               \
+                                                                    \
+    /* Equality function for integers or chars */                   \
+    bool int_equals(int a, int b) {                                 \
+        return a == b;                                              \
+    }                                                               \
+                                                                    \
+    /* Hash function for strings (djb2 algorithm) */                \
+    size_t str_hash(char *key) {                                    \
+        size_t hash = 5381;                                         \
+        int c;                                                      \
+        while ((c = *key++)) {                                      \
+            hash = ((hash << 5) + hash) + c; /* hash * 33 + c */    \
+        }                                                           \
+        return hash;                                                \
+    }                                                               \
+                                                                    \
+    /* Equality function for strings */                             \
+    bool str_equals(char *a, char *b) {                             \
+        if (a == b) return true;                                    \
+        if (!a || !b) return false;                                 \
+        return strcmp(a, b) == 0;                                   \
     }
-    return hash;
-}
-
-// Equality function for strings
-bool str_equals(char *a, char *b) {
-    if (a == b) return true;
-    if (!a || !b) return false;
-    return strcmp(a, b) == 0;
-}
+#endif

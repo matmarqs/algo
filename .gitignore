@@ -1,5 +1,6 @@
 #Ignore Emacs trash
 **/\#*
+**/.\#*
 
 # Ignore nix files
 **/*.nix
