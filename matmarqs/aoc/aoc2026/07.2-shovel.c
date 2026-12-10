@@ -13,132 +13,101 @@
 #include "utils.h"
 IMPLEMENT_UTILS();
 
+typedef long long ll;
+
 typedef struct {
-    int x;
-    int y;
+    ll x;
+    ll y;
 } point_2d_t;
 
 typedef enum {
-    IS_AT,
-    IS_BETWEEN,
-    IS_FROM
+    IS_AT,          // ABC = (X, Y)
+    IS_BETWEEN,     // ABC = (DEF + GHI) / 2
+    IS_FROM,        // ABC = DEF + (X, Y)
+    IS_FROM_REV,    // DEF = ABC - (X,  Y)
+    IS_BETWEEN_REV, // DEF = 2 ABC - GHI or GHI = 2 ABC - DEF
 } depend_type_t;
 
-#define MAX_DEPEND 4
+#define MAX_DEPEND 40
 
 typedef struct {
     bool resolved;
+    bool visited;
     char *depends[MAX_DEPEND][2];
     depend_type_t depend_type[MAX_DEPEND];
-    int num_depends;
-    int X[MAX_DEPEND];
-    int Y[MAX_DEPEND];
-    int order_out;
-    int order_in;
+    ll num_depends;
+    ll X[MAX_DEPEND];
+    ll Y[MAX_DEPEND];
 } entry_t;
 
 #include "hashmap.h"
 INT_STR_HASH_FUNCS();
-
 DEFINE_HASHMAP(HashTable_t, hash, char *, entry_t *);
 IMPLEMENT_HASHMAP(HashTable_t, hash, char *, entry_t *, str_hash, str_equals);
 
-DEFINE_HASHMAP(HashTable_int_t, hashint, char *, int);
-IMPLEMENT_HASHMAP(HashTable_int_t, hashint, char *, int, str_hash, str_equals);
-
-DEFINE_HASHMAP(HashTable_str_t, hashstr, char *, char *);
-IMPLEMENT_HASHMAP(HashTable_str_t, hashstr, char *, char *, str_hash, str_equals);
-
 void hash_update_entry(HashTable_t *table,
                     char *ABC, char *DEF, char *GHI,
-                    depend_type_t type, int X, int Y,
-                    bool resolved,
-                    int order_out, int order_in) {
+                    depend_type_t type, ll X, ll Y,
+                    bool resolved) {
     entry_t *current_entry;
     if (!hash_get(table, ABC, NULL, &current_entry)) {
         // memory leak below, but we don't care
         entry_t *entry = malloc(sizeof(entry_t));
         *entry = (entry_t) {
             .resolved = resolved,
-            .depends = {
-                [0] = { DEF, GHI }
-            },
-            .depend_type = {
-                [0] = type
-            },
-            .num_depends = 1,
+            .visited = false,
+            .depends = {[0] = { DEF, GHI }},
+            .depend_type = {[0] = type},
+            .num_depends = (type == IS_AT) ? 0 : 1,
             .X = { [0] = X },
             .Y = { [0] = Y },
-            .order_out = order_out,
-            .order_in = order_in
         };
-        hash_set(table, strdup(ABC), entry);
+        hash_set(table, ABC, entry);
     }
     else {
         if (type == IS_AT) {
             *current_entry = (entry_t) {
                 .resolved = true,
-                .depends = {
-                    [0] = { NULL, NULL }
-                },
+                .visited = false,
+                .depends = {[0] = { NULL, NULL }},
                 .depend_type = { [0] = IS_AT },
-                .num_depends = 1,
+                .num_depends = 0,
                 .X = { [0] = X },
                 .Y = { [0] = Y },
-                .order_out = 0,
-                .order_in = 0
             };
         }
         else if (!current_entry->resolved) {
             int idx = current_entry->num_depends;
             current_entry->depends[idx][0] = DEF;
             current_entry->depends[idx][1] = GHI;
+            current_entry->depend_type[idx] = type;
             current_entry->X[idx] = X;
             current_entry->Y[idx] = Y;
             current_entry->num_depends++;
-            current_entry->order_out += order_out;
-            current_entry->order_in += order_in;
         }
     }
 }
 
-void hash_add_out(HashTable_t *table,
+void hash_add_triple(HashTable_t *table,
                   char *ABC, char *DEF, char *GHI,
-                  depend_type_t type, int X, int Y) {
+                  depend_type_t type, ll X, ll Y) {
     if (type == IS_AT) {
-        hash_update_entry(table, ABC, NULL, NULL,
-                       IS_AT, X, Y,
-                       true,
-                       0, 0);
+        // ABC = (X, Y)
+        hash_update_entry(table, ABC, NULL, NULL, IS_AT, X, Y, true);
     }
     else if (type == IS_BETWEEN) {
-        // ABC -> DEF, GHI
-        hash_update_entry(table, ABC, DEF, GHI,
-                       IS_BETWEEN, 0, 0,
-                       false,
-                       1, 1);
-        // DEF -> ABC, GHI
-        hash_update_entry(table, DEF, ABC, GHI,
-                       IS_BETWEEN, 0, 0,
-                       false,
-                       1, 1);
-        // GHI -> DEF, ABC
-        hash_update_entry(table, GHI, DEF, ABC,
-                       IS_BETWEEN, 0, 0,
-                       false,
-                       1, 1);
+        // ABC -> (DEF + GHI)/2
+        hash_update_entry(table, ABC, DEF, GHI, IS_BETWEEN, 0, 0, false);
+        // DEF -> 2*ABC - GHI
+        hash_update_entry(table, DEF, ABC, GHI, IS_BETWEEN_REV, 0, 0, false);
+        // GHI -> 2*ABC - DEF
+        hash_update_entry(table, GHI, ABC, DEF, IS_BETWEEN_REV, 0, 0, false);
     }
     else if (type == IS_FROM) {
-        // ABC -> DEF
-        hash_update_entry(table, ABC, DEF, NULL,
-                       IS_FROM, X, Y,
-                       false,
-                       1, 1);
-        // DEF -> ABC
-        hash_update_entry(table, DEF, ABC, NULL,
-                       IS_FROM, X, Y,
-                       false,
-                       1, 1);
+        // ABC -> DEF + (X, Y)
+        hash_update_entry(table, ABC, DEF, NULL, IS_FROM, X, Y, false);
+        // DEF -> ABC - (X, Y)
+        hash_update_entry(table, DEF, ABC, NULL, IS_FROM_REV, X, Y, false);
     }
 }
 
@@ -146,9 +115,9 @@ void process_line(char *line, HashTable_t *table) {
     if (strstr(line, " is at ")) {
         // ABC is at X,Y
         char ABC[10] = { 0 };
-        int X, Y;
-        sscanf(line, "%s is at %d,%d", ABC, &X, &Y);
-        hash_add_out(table, ABC, NULL, NULL, IS_AT, X, Y);
+        ll X, Y;
+        sscanf(line, "%s is at %lld,%lld", ABC, &X, &Y);
+        hash_add_triple(table, strdup(ABC), NULL, NULL, IS_AT, X, Y);
         return;
     }
     else if (strstr(line, " is between ")) {
@@ -157,15 +126,15 @@ void process_line(char *line, HashTable_t *table) {
         char DEF[10] = { 0 };
         char GHI[10] = { 0 };
         sscanf(line, "%s is between %s and %s", ABC, DEF, GHI);
-        hash_add_out(table, ABC, DEF, GHI, IS_BETWEEN, 0, 0);
+        hash_add_triple(table, strdup(ABC), strdup(DEF), strdup(GHI), IS_BETWEEN, 0, 0);
     }
     else if (strstr(line, " is ")) {
         // ABC is X,Y from DEF
         char ABC[10] = { 0 };
         char DEF[10] = { 0 };
-        int X, Y;
-        sscanf(line, "%s is %d,%d from %s", ABC, &X, &Y, DEF);
-        hash_add_out(table, ABC, DEF, NULL, IS_FROM, X, Y);
+        ll X, Y;
+        sscanf(line, "%s is %lld,%lld from %s", ABC, &X, &Y, DEF);
+        hash_add_triple(table, strdup(ABC), strdup(DEF), NULL, IS_FROM, X, Y);
     }
     else {
         fprintf(stderr, "Unrecognized statement: %s", line);
@@ -173,79 +142,44 @@ void process_line(char *line, HashTable_t *table) {
     }
 }
 
-typedef struct {
-    int dist;
-    char *key;
-} HeapNode_t;
-
-/* Min-heap: "greater" means SMALLER dist (so it bubbles to the root) */
-static inline int node_min_cmp(HeapNode_t a, HeapNode_t b) {
-    if (a.dist != b.dist)
-        return (a.dist < b.dist) - (a.dist > b.dist);  /* overflow-safe */
-    return -strcmp(a.key, b.key);  /* tie-break, deterministic */
-}
-
-#include "heap.h"
-DEFINE_HEAP(HeapMin_t, heapmin, HeapNode_t, node_min_cmp);
-
-#define INFINITY INT_MAX
-
-point_2d_t calculate(HashTable_t *table, char *s0) {
-    HashTable_int_t *dist = hashint_init(100);
-    HashTable_str_t *prev = hashstr_init(100);
-
-    Queue_t *pq = heapmin_init(100);
-
-    for (int i = 0; i < table->capacity; i++) {
-        HashTable_t_Slot *slot = &(table->slots[i]);
-        if (slot->state == HM_STATE_OCCUPIED) {
-            hashint_set(dist, slot->key, INFINITY);
-            hashstr_set(prev, slot->key, NULL);
-            heapmin_insert(pq, (HeapNode_t) {INFINITY, slot->key} );
-        }
-    }
-    hashint_set(dist, s0, 0);
-
-    while (!heapmin_is_empty(pq)) {
-        HeapNode_t node = heapmin_extract(pq);
-        char *key = node.key;
-        for (int i =
-    }
-
+bool calculate(HashTable_t *table, char *s0, point_2d_t *p) {
     entry_t *u0;
     if (!hash_get(table, s0, NULL, &u0)) {
         fprintf(stderr, "Could not get %s from hash table\n", s0);
         exit(EXIT_FAILURE);
     }
-    depend_type_t type = u0->depend_type;
-    if (type == IS_AT) {
-        return (point_2d_t) { .x = u0->X, .y = u0->Y };
+    u0->visited = true;
+    DPRINTF("Visiting %s\n", s0);
+    if (u0->resolved) {
+        *p = (point_2d_t) { .x = u0->X[0], .y = u0->Y[0] };
+        return true;
     }
-    else if (type == IS_FROM) {
-        if (u0->resolved) {
-            return (point_2d_t) { .x = u0->X, .y = u0->Y };
-        }
-        else {
-            char *s1 = u0->depends[0];
+    for (int i = 0; i < u0->num_depends; i++) {
+        depend_type_t type = u0->depend_type[i];
+        /* type can't be IS_AT, because those are already resolved */
+        if (type == IS_FROM || type == IS_FROM_REV) {
+            char *s1 = u0->depends[i][0];
             entry_t *u1;
             if (!hash_get(table, s1, NULL, &u1)) {
                 fprintf(stderr, "Could not get %s from hash table\n", s1);
                 exit(EXIT_FAILURE);
             }
-            point_2d_t p1 = calculate(table, s1);
-            u0->X = u0->X + p1.x;
-            u0->Y = u0->Y + p1.y;
-            u0->resolved = true;
-            return (point_2d_t) { .x = u0->X, .y = u0->Y };
+            if (u1->resolved || !u1->visited) {
+                point_2d_t p1;
+                if (!calculate(table, s1, &p1)) {
+                    continue;
+                }
+                int sign = (type == IS_FROM) ? 1 : -1;
+                u0->X[0] = sign * u0->X[i] + p1.x;
+                u0->Y[0] = sign * u0->Y[i] + p1.y;
+                u0->resolved = true;
+                *p = (point_2d_t) { .x = u0->X[0], .y = u0->Y[0] };
+                return true;
+            }
         }
-    }
-    else /* if (type == IS_BETWEEN */ {
-        if (u0->resolved) {
-            return (point_2d_t) { .x = u0->X, .y = u0->Y };
-        }
-        else {
-            char *s1 = u0->depends[0];
-            char *s2 = u0->depends[1];
+        else if (type == IS_BETWEEN || type == IS_BETWEEN_REV) {
+            char *s1 = u0->depends[i][0];
+            char *s2 = u0->depends[i][1];
             entry_t *u1;
             entry_t *u2;
             if (!hash_get(table, s1, NULL, &u1)) {
@@ -256,17 +190,29 @@ point_2d_t calculate(HashTable_t *table, char *s0) {
                 fprintf(stderr, "Could not get %s from hash table\n", s2);
                 exit(EXIT_FAILURE);
             }
-            point_2d_t p1 = calculate(table, s1);
-            point_2d_t p2 = calculate(table, s2);
-            u0->X = (p1.x + p2.x) / 2;
-            u0->Y = (p1.y + p2.y) / 2;
-            u0->resolved = true;
-            return (point_2d_t) { .x = u0->X, .y = u0->Y };
+            if ((u1->resolved || !u1->visited) && (u2->resolved || !u2->visited)) {
+                point_2d_t p1;
+                point_2d_t p2;
+                bool ok1 = calculate(table, s1, &p1);
+                bool ok2 = calculate(table, s2, &p2);
+                if (!ok1 || !ok2) {
+                    continue;
+                }
+                if (type == IS_BETWEEN) {
+                    u0->X[0] = (p1.x + p2.x) / 2;
+                    u0->Y[0] = (p1.y + p2.y) / 2;
+                }
+                else /* if (type == IS_BETWEEN_REV) */{
+                    u0->X[0] = 2*p1.x - p2.x;
+                    u0->Y[0] = 2*p1.y - p2.y;
+                }
+                u0->resolved = true;
+                *p = (point_2d_t) { .x = u0->X[0], .y = u0->Y[0] };
+                return true;
+            }
         }
     }
-
-    //hashint_free(dist);
-    //hashint_free(prev);
+    return false;
 }
 
 int main(int argc, char *argv[]) {
@@ -282,30 +228,17 @@ int main(int argc, char *argv[]) {
     }
     free(line);
 
-    //point_2d_t p = calculate(table, "SHOVEL");
-    //printf("SHOVEL = %d,%d\n", p.x, p.y);
+    char *target = "X";
 
-    // iterate the hash table
-    char *key_max_order_out = NULL;
-    int max_order_out = 0;
-    char *key_max_order_in = NULL;
-    int max_order_in = 0;
-    for (int i = 0; i < table->capacity; i++) {
-        HashTable_t_Slot *slot = &(table->slots[i]);
-        if (slot->state == HM_STATE_OCCUPIED) {
-            if (slot->val->order_out > max_order_out) {
-                key_max_order_out = slot->key;
-                max_order_out = slot->val->order_out;
-            }
-            if (slot->val->order_in > max_order_in) {
-                key_max_order_in = slot->key;
-                max_order_in = slot->val->order_in;
-            }
-        }
+    point_2d_t p;
+    if (calculate(table, target, &p)) {
+        printf("%s = %lld,%lld\n", target, p.x, p.y);
+    }
+    else {
+        fprintf(stderr, "Could not resolve %s\n", target);
+        exit(EXIT_FAILURE);
     }
 
-    DPRINTF("max_order_out is %d on: %s\n", max_order_out, key_max_order_out);
-    DPRINTF("max_order_in is %d on: %s\n", max_order_in, key_max_order_in);
 
     hash_free(table);
 
