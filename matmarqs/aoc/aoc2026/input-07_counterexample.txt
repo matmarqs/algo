@@ -1,0 +1,12 @@
+Graph traversal can't solve the Day 7 problem.
+
+Counter-example:
+A is at 0,0
+B is between A and C
+C is between B and D
+D is between A and C
+
+From that, we get that A = B = C = D = (0,0)
+But graph traversal (DFS/BFS) can't solve this.
+
+So, Gaussian elimination is required!
