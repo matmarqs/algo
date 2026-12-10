@@ -38,11 +38,11 @@
 # Compiled object files
 **/*.o
 **/*.obj
+**/*.d
 
 # Executables
 **/*.exe
 **/*.out
-**/a.out
 
 # Libraries
 **/*.lib

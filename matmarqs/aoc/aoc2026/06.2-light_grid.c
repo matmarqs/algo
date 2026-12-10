@@ -8,6 +8,7 @@
 #include <assert.h> // assert
 
 #include "utils.h"
+#include "stack.h"
 IMPLEMENT_UTILS();
 
 DEFINE_STACK(int, stack, Stack_t);
