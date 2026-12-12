@@ -27,6 +27,7 @@ char *global_lookup[MAX_M_N] = { 0 };
 double global_matrix[MAX_M_N][MAX_M_N] = { 0 };
 double global_target[MAX_M_N][2] = { 0 };
 solution_t global_solution[MAX_M_N] = { 0 };
+int global_pivot_cols[MAX_M_N] = { 0 }; // pivot_cols[col] = pivot row index, or -1 if free
 int global_num_vars = 0; // number of variables added to the hash table
 int global_eq = 0; // index of equations
 
@@ -117,95 +118,53 @@ void process_line(char *line, HashTable_t *table) {
     }
 }
 
-double **gauss_elim_2(double matrix[][MAX_M_N], int m, int n, int *rank) {
-    // matrix is the augmented matrix m x (n + 2)
-    // M should reflect that
+double **gauss_jordan(double matrix[][MAX_M_N], int m, int n, int *rank) {
     double **M = (double **) malloc(sizeof(double *) * m);
-    for (int i = 0; i < m; i++) {
-        M[i] = matrix[i];
-    }
+    for (int i = 0; i < m; i++) M[i] = matrix[i];
 
-    // pivot indices
-    int i0 = 0; // pivot row
-    int j0 = 0; // pivot column
+    for (int c = 0; c < n; c++) global_pivot_cols[c] = -1;
 
-    int num_pivots = 0;
-    while (i0 < m && j0 < n) {
-        // i_max = argmax_{i=i0,...,m-1} ( | M[i][j0] | )
-        int i_max = i0;
-        for (int i = i0; i < m; i++) {
-            if (double_abs(M[i][j0]) > double_abs(M[i_max][j0])) {
-                i_max = i;
-            }
+    int pivot_row = 0;
+    for (int col = 0; col < n && pivot_row < m; col++) {
+        // partial pivoting: pick largest |M[r][col]| for r >= pivot_row
+        int best = pivot_row;
+        for (int r = pivot_row + 1; r < m; r++) {
+            if (double_abs(M[r][col]) > double_abs(M[best][col])) best = r;
         }
+        if (double_is_zero(M[best][col])) continue;
 
-        if (double_is_zero(M[i_max][j0])) {
-            // there is no pivot in this column, all zeroes
-            j0++;
-        }
-        else {
-            num_pivots++;
-            // swap rows i_max and i0
-            double *temp = M[i0];
-            M[i0] = M[i_max];
-            M[i_max] = temp;
+        double *temp = M[pivot_row];
+        M[pivot_row] = M[best];
+        M[best] = temp;
 
-            // iterate for lines below the current pivot
-            for (int i = i0 + 1; i < m; i++) {
-                if (!double_is_zero(M[i][j0])) {
-                    double f = M[i][j0] / M[i0][j0];
-                    // same column, for lines below the pivot, will be all zeroes
-                    M[i][j0] = 0;
-                    // subtract the pivot line * factor
-                    for (int j = j0 + 1; j < n+2; j++) {
-                        M[i][j] -= f * M[i0][j];
-                    }
+        global_pivot_cols[col] = pivot_row;
+
+        // normalize pivot row so pivot entry is exactly 1
+        double div = M[pivot_row][col];
+        for (int c = col; c < n + 2; c++) M[pivot_row][c] /= div;
+
+        // eliminate this column from ALL other rows (above and below)
+        for (int r = 0; r < m; r++) {
+            if (r != pivot_row && !double_is_zero(M[r][col])) {
+                double factor = M[r][col];
+                for (int c = col; c < n + 2; c++) {
+                    M[r][c] -= factor * M[pivot_row][c];
                 }
             }
-            // increase pivot row and column
-            i0++;
-            j0++;
         }
+        pivot_row++;
     }
 
-    *rank = num_pivots;
+    *rank = pivot_row;
     return M;
 }
 
-void solve_gaussed_system_2(double **M, int m, int n, int rank) {
-    UNUSED(m);
-    /* start at last line which there is a pivot (= rank-1) */
-    for (int i_p = rank-1; i_p >= 0; i_p--) {
-        // find the column of the pivot for this line
-        int j_p = -1;
-        for (int j = 0; j < n; j++) {
-            if (!double_is_zero(M[i_p][j])) {
-                j_p = j;
-                break;
-            }
-        }
-        if (j_p == -1) {
-            fprintf(stderr, "solve_gaussed_system: No pivot found for i_p = %d\n", i_p);
-            exit(EXIT_FAILURE);
-        }
-        double a[2] = { M[i_p][n], M[i_p][n+1] };
-        bool solved = true;
-        for (int j = j_p+1; j < n; j++) {
-            if (!double_is_zero(M[i_p][j])) {
-                if (global_solution[j].solved) {
-                    a[0] -= M[i_p][j] * global_solution[j].x;
-                    a[1] -= M[i_p][j] * global_solution[j].y;
-                }
-                else {
-                    solved = false;
-                    break;
-                }
-            }
-        }
-        if (solved) {
-            global_solution[j_p].solved = true;
-            global_solution[j_p].x = a[0] / M[i_p][j_p];
-            global_solution[j_p].y = a[1] / M[i_p][j_p];
+void read_solution(double **M, int n) {
+    for (int c = 0; c < n; c++) {
+        if (global_pivot_cols[c] != -1) {
+            global_solution[c].solved = true;
+            global_solution[c].x = M[global_pivot_cols[c]][n];
+            global_solution[c].y = M[global_pivot_cols[c]][n + 1];
         }
     }
 }
@@ -217,7 +176,7 @@ void print_solution_if_solved(HashTable_t *table, char *target) {
         return;
     }
     if (global_solution[v].solved) {
-        printf("%s = %.1lf,%.1lf\n", target, global_solution[v].x, global_solution[v].y);
+        printf("%s = %.0lf,%.0lf\n", target, global_solution[v].x, global_solution[v].y);
     }
     else {
         printf("%s = %s\n", target, "UNSOLVED");
@@ -249,16 +208,16 @@ int main(int argc, char *argv[]) {
     }
 
     //printf("original system:\n");
-    //dump_matrix_flat(global_matrix, m, n+2, "%.1lf");
+    //dump_matrix_flat(global_matrix, m, n+2, "%8.1lf");
 
     int rank = 0;
-    double **M = gauss_elim_2(global_matrix, m, n, &rank);
+    double **M = gauss_jordan(global_matrix, m, n, &rank);
 
-    fprintf(stderr, "rank = %d\n", rank);
-    //printf("after gauss elimination:\n");
-    //dump_matrix_pointer(M, m, n+2, "%.1lf");
+    printf("rank = %d\n", rank);
+    printf("after gauss elimination:\n");
+    //dump_matrix_pointer(M, m, n+2, "%8.1lf");
 
-    solve_gaussed_system_2(M, m, n, rank);
+    read_solution(M, n);
 
     /*
     for (int v = 0; v < n; v++) {

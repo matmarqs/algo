@@ -6,7 +6,7 @@ double double_abs(double x) {
 }
 
 bool double_is_zero(double x) {
-    return (double_abs(x) <= 1e-3) ? true : false;
+    return (double_abs(x) <= 1e-7) ? true : false;
 }
 
 #endif /* _DOUBLE_H */
