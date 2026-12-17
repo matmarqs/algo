@@ -1,0 +1,22 @@
+CC := gcc
+CFLAGS := -O0 -ggdb -Wall -Wextra -Werror -std=c11 -pedantic
+CPPFLAGS := -MD -MP
+LDFLAGS := -lm
+
+MAKEFLAGS += -j$(shell nproc)
+
+.PHONY: all clean
+
+C_FILES := $(shell find . -type f -name '*.c')
+OUT_FILES := $(C_FILES:%.c=%.out)
+DEPS := $(OUT_FILES:.out=.d)
+
+all: $(OUT_FILES)
+
+%.out: %.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< -o $@
+
+clean:
+	rm -f *.out *\~ *.d
+
+-include $(DEPS)
