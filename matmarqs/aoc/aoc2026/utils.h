@@ -50,26 +50,25 @@
 /* ---- common tiny helpers ---- */
 #define clamp(x, lo, hi)  min(max((x), (lo)), (hi))
 #define swap(a, b)        do { __typeof__(a) _t = (a); (a) = (b); (b) = _t; } while (0)
-#define sq(x)             ((x) * (x))
 
 /* ---- pretty-printing helpers (fmt must be a string literal) ---- */
 #define dump_array_flat(a, fmt) do {                                \
         int _n = len(a);                                            \
         for (int _i = 0; _i < _n; ++_i)                             \
-            printf(fmt "%c", (a)[_i], (_i + 1 == _n) ? '\n' : ' '); \
+            printf(fmt "%s", (a)[_i], (_i + 1 == _n) ? "\n" : ""); \
     } while (0)
 
 #define dump_matrix_flat(mat, m, n, fmt) do {                           \
         for (int _i = 0; _i < m; ++_i)                                  \
             for (int _j = 0; _j < n; ++_j)                              \
-                printf(fmt "%c", (mat)[_i][_j], (_j + 1 == n) ? '\n' : ' '); \
+                printf(fmt "%s", (mat)[_i][_j], (_j + 1 == n) ? "\n" : ""); \
     } while (0)
 
 #define dump_matrix_pointer(a, m, n, fmt) do {                          \
         int _m = (int)(m), _n = (int)(n);                               \
         for (int _i = 0; _i < _m; ++_i)                                 \
             for (int _j = 0; _j < _n; ++_j)                             \
-                printf(fmt "%c", (a)[_i][_j], (_j + 1 == _n) ? '\n' : ' '); \
+                printf(fmt "%s", (a)[_i][_j], (_j + 1 == _n) ? "\n" : ""); \
     } while (0)
 
 #endif /* __UTILS_AOC2026_H*/

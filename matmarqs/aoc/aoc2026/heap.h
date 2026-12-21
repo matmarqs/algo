@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
+/*
+ * this is a max heap by default, but cmp_func can be configured
+ * to become a min heap.
+*/
 #define DEFINE_HEAP(name, prefix, type, cmp_func) \
     \
     typedef struct { \
