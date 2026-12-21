@@ -164,50 +164,32 @@ bool configure_flag(int i, int j) {
     }
 
     bool can_F = false;
-    if (j < N-1 && can_link_to_left(board[i][j+1])) {
-        can_F = true;
-    }
-    if (i < N-1 && can_link_to_top(board[i+1][j])) {
+    if (j < N-1 && can_link_to_left(board[i][j+1]) && i < N-1 && can_link_to_top(board[i+1][j])) {
         can_F = true;
     }
 
     bool can_7 = false;
-    if (j > 0 && can_link_to_right(board[i][j-1])) {
-        can_7 = true;
-    }
-    if (i < N-1 && can_link_to_top(board[i+1][j])) {
+    if (j > 0 && can_link_to_right(board[i][j-1]) && i < N-1 && can_link_to_top(board[i+1][j])) {
         can_7 = true;
     }
 
     bool can_L = false;
-    if (j < N-1 && can_link_to_left(board[i][j+1])) {
-        can_L = true;
-    }
-    if (i > 0 && can_link_to_bot(board[i-1][j])) {
+    if (j < N-1 && can_link_to_left(board[i][j+1]) && i > 0 && can_link_to_bot(board[i-1][j])) {
         can_L = true;
     }
 
     bool can_J = false;
-    if (j > 0 && can_link_to_right(board[i][j-1])) {
-        can_J = true;
-    }
-    if (i > 0 && can_link_to_bot(board[i-1][j])) {
+    if (j > 0 && can_link_to_right(board[i][j-1]) && i > 0 && can_link_to_bot(board[i-1][j])) {
         can_J = true;
     }
 
     bool can_horiz = false;
-    if (j > 0 && can_link_to_right(board[i][j-1])) {
-        can_horiz = true;
-    }
-    if (j < N-1 && can_link_to_left(board[i][j+1])) {
+    if (j > 0 && can_link_to_right(board[i][j-1]) && j < N-1 && can_link_to_left(board[i][j+1])) {
         can_horiz = true;
     }
 
     bool can_vert = false;
-    if (i > 0 && can_link_to_bot(board[i-1][j])) {
-        can_vert = true;
-    }
-    if (i < N-1 && can_link_to_top(board[i+1][j])) {
+    if (i > 0 && can_link_to_bot(board[i-1][j]) && i < N-1 && can_link_to_top(board[i+1][j])) {
         can_vert = true;
     }
 
