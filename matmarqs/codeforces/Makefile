@@ -14,7 +14,8 @@ DEPS := $(OUT_FILES:.out=.d)
 all: $(OUT_FILES)
 
 %.out: %.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< -o $@
+	inline.py $< > solution.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) solution.c -o $@
 
 clean:
 	rm -f *.out *\~ *.d
