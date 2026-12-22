@@ -5,7 +5,37 @@ int cmpint(const void *a, const void *b);
 int solve(int *x, int n, int k);
 void shuffle(int *arr, int n);
 
-int x[400000];
+#define MAXK 400000
+
+int x[MAXK];
+int tmp[MAXK];
+
+/* Merge Sort em O(k log k) garantido no pior caso */
+void merge_sort(int *arr, int l, int r) {
+    if (l >= r) return;
+
+    int mid = l + (r - l) / 2;
+    merge_sort(arr, l, mid);
+    merge_sort(arr, mid + 1, r);
+
+    int i = l;       /* ponteiro da metade esquerda */
+    int j = mid + 1; /* ponteiro da metade direita */
+    int p = l;       /* ponteiro do array auxiliar */
+
+    while (i <= mid && j <= r) {
+        if (arr[i] <= arr[j]) {
+            tmp[p++] = arr[i++];
+        } else {
+            tmp[p++] = arr[j++];
+        }
+    }
+    while (i <= mid) tmp[p++] = arr[i++];
+    while (j <= r)   tmp[p++] = arr[j++];
+
+    for (int idx = l; idx <= r; idx++) {
+        arr[idx] = tmp[idx];
+    }
+}
 
 int main() {
     int t;
@@ -19,10 +49,12 @@ int main() {
         for (int i = 0; i < k; i++)
             scanf("%d", &x[i]);
 
-        /* eliminar o pior caso do qsort */
-        shuffle(x, k);
-        /* sorting the array and solving the problem */
-        qsort(x, k, sizeof(int), cmpint); /* O(k log(k)) */
+        ///* eliminar o pior caso do qsort */
+        //shuffle(x, k);
+        ///* sorting the array and solving the problem */
+        //qsort(x, k, sizeof(int), cmpint); /* O(k log(k)) */
+        merge_sort(x, 0, k-1);
+
         int m = solve(x, n, k); /* O(k) */
         printf("%d\n", m);
     }
