@@ -94,6 +94,11 @@ bool can_link_to_right(char c) { return (c == 'F' || c == 'L' || c == '-' || c =
 bool can_link_to_top(char c) { return (c == 'L' || c == 'J' || c == '|' || c == '.'); }
 bool can_link_to_bot(char c) { return (c == 'F' || c == '7' || c == '|' || c == '.'); }
 
+bool necessarily_link_to_left(char c) { return (c == '7' || c == 'J' || c == '-'); }
+bool necessarily_link_to_right(char c) { return (c == 'F' || c == 'L' || c == '-'); }
+bool necessarily_link_to_top(char c) { return (c == 'L' || c == 'J' || c == '|'); }
+bool necessarily_link_to_bot(char c) { return (c == 'F' || c == '7' || c == '|'); }
+
 unsigned int convert_to_flag(bool can_F, bool can_7, bool can_L, bool can_J,
                              bool can_horiz, bool can_vert) {
     unsigned int sum = 0;
@@ -218,6 +223,37 @@ bool configure_flag(int i, int j) {
             board[i][j] = '|';
         }
         return true;
+    }
+    else {
+        if (j < N-1 && necessarily_link_to_left(board[i][j+1]) && i < N-1 && necessarily_link_to_top(board[i+1][j])) {
+            board[i][j] = 'F';
+            return true;
+        }
+
+        if (j > 0 && necessarily_link_to_right(board[i][j-1]) && i < N-1 && necessarily_link_to_top(board[i+1][j])) {
+            board[i][j] = '7';
+            return true;
+        }
+
+        if (j < N-1 && necessarily_link_to_left(board[i][j+1]) && i > 0 && necessarily_link_to_bot(board[i-1][j])) {
+            board[i][j] = 'L';
+            return true;
+        }
+
+        if (j > 0 && necessarily_link_to_right(board[i][j-1]) && i > 0 && necessarily_link_to_bot(board[i-1][j])) {
+            board[i][j] = 'J';
+            return true;
+        }
+
+        if (j > 0 && necessarily_link_to_right(board[i][j-1]) && j < N-1 && necessarily_link_to_left(board[i][j+1])) {
+            board[i][j] = '-';
+            return true;
+        }
+
+        if (i > 0 && necessarily_link_to_bot(board[i-1][j]) && i < N-1 && necessarily_link_to_top(board[i+1][j])) {
+            board[i][j] = '|';
+            return true;
+        }
     }
     return false;
 }
