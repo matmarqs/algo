@@ -74,6 +74,7 @@
     } \
     \
     DBLL_FN int prefix##_insert_after(Name *l, int pos, T val) { \
+        if (pos < 0 || pos >= l->used || l->prev[pos] == -1) return -1; \
         int idx = prefix##_alloc(l, val); \
         int nxt = l->next[pos]; \
         l->prev[idx] = pos; \
