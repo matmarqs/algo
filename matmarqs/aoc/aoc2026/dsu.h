@@ -19,12 +19,13 @@ typedef struct {
 } DSU;
 
 DSU_FN void dsu_init(DSU *d, int n) {
-    if (n < 16) n = 16;
+    if (n < 0) n = 0;
+    int cap = n + 1 < 16 ? 16 : n + 1;
     d->n = n;
-    d->cap = n + 1;
+    d->cap = cap;
     d->components = n;
-    d->e = (int *)malloc((size_t)d->cap * sizeof(int));
-    memset(d->e, -1, (size_t)d->cap * sizeof(int));
+    d->e = (int *)malloc((size_t)cap * sizeof(int));
+    memset(d->e, -1, (size_t)cap * sizeof(int));
 }
 
 DSU_FN void dsu_reset(DSU *d, int n) {

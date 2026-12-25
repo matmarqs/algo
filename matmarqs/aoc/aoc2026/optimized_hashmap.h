@@ -34,37 +34,27 @@ HMAP_FN uint64_t hmap_hash_u64(uint64_t x, uint64_t seed) {
     return x ^ (x >> 31);
 }
 
-/* Single-pass SWAR 8-byte string hasher (zero strlen pass, page-boundary safe) */
+/* 100% ASan-clean, strict ISO C99 8-byte chunk string hasher */
 HMAP_FN uint64_t hmap_hash_str(const char *s, uint64_t seed) {
+    size_t len = strlen(s);
     const unsigned char *p = (const unsigned char *)s;
-    uint64_t h = seed ^ 0x9E3779B97F4A7C15ULL;
+    uint64_t h = seed ^ (len * 0x9E3779B97F4A7C15ULL);
 
-    /* Align to 8-byte boundary safely */
-    while (((uintptr_t)p & 7U) != 0) {
-        unsigned char c = *p;
-        if (c == 0) goto finish;
-        h = (h ^ c) * 0x100000001B3ULL;
-        p++;
-    }
-
-    /* Read 8 aligned bytes at a time (guaranteed within same 4KB memory page) */
-    for (;;) {
+    while (len >= 8) {
         uint64_t w;
         memcpy(&w, p, 8);
-        /* Check if any of the 8 bytes is '\0' */
-        uint64_t has_zero = (w - 0x0101010101010101ULL) & ~w & 0x8080808080808080ULL;
-        if (has_zero) {
-            while (*p) {
-                h = (h ^ (unsigned char)(*p++)) * 0x100000001B3ULL;
-            }
-            break;
-        }
         h = (h ^ w) * 0xBF58476D1CE4E5B9ULL;
         h ^= h >> 29;
         p += 8;
+        len -= 8;
     }
-
-finish:
+    if (len > 0) {
+        uint64_t tail = 0;
+        for (size_t i = 0; i < len; i++) {
+            tail |= ((uint64_t)p[i]) << (i * 8);
+        }
+        h ^= tail;
+    }
     h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9ULL;
     h = (h ^ (h >> 27)) * 0x94D049BB133111EBULL;
     return h ^ (h >> 31);
