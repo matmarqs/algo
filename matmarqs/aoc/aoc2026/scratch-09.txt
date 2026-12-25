@@ -1,0 +1,59 @@
+--- Input ---
+(Input) (4 corners) (5,3,#)   (5,3,#)   (5,4,L)   (5,2,J)   (3,3,7)   (2,3,J)   (3,0,L)   (4,0,F)   (2,4,F)   (2,0,F)   (1,0,L)   (0,3,#)   (0,3,#)   (0,2,7)   (0,4,F)  (Output)
+...#..    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#.7    F..#F7    F.7#F7    F-7#F7    F-7#F7
+......    ......    ......    ......    ......    ......    ......    ......    ......    ......    ......    ......    L.....    L.....    L.....    L.....    L.....    L.....
+F...F. -> F...F. -> F...F. -> F...F. -> F...F. -> F...F. -> F...F. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF.
+L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..    L..7..
+......    ......    ......    ......    ......    ......    ......    ......    F.....    F.....    F.....    F.....    F.....    F.....    F.....    F.....    F.....    F.....
+...#..    L..#.J    L.J#.J    L.J#LJ    L.J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ
+
+
+initial stack: (0,3,#)  (2,0,F)  (2,4,F)  (3,0,L)  (3,3,7)  (5,3,#)
+
+Conceitos:
+Adjacente - Está em cima, baixo, esquerda, direita, apenas.
+Definido - Temos certeza que é 'F', '7', 'L', 'J', '-' ou '|'. Significa um fio definido.
+Indefinido - É um '.', e a priori poderia ser qualquer um das 6 possibilidades. Mas essas possibilidades são mais restritas devido aos constraints ao redor deste fio.
+
+Regras:
+1. Considere um fio $f$. Dentre os 4 adjacentes, se existem dois fios $f_1$ e $f_2$ definidos que apontam para $f$, então $f$ estará definido, sendo o correspondente que liga $f_1$ e $f_2$.
+   Se cai na regra 1, nós não adicionamos no stack, porque não haverá um "open end".
+2. Confiando nas propriedades do input (e no fato que cada fio quebrado '.' tem que ligar exatamente duas pontas), se não houver como ligar duas direções (por exemplo, em cima e na esquerda),
+   então o fio estará determinado, de maneira que ligue as outras duas direções que sobraram (baixo e direita, sendo portanto um 'F').
+   Se cai na regra 2, nós adicionamos no stack, pois poderá ter "open end", ou seja, mais fios adjacentes para analisar.
+
+--- Output Part 1 ---
+l2_7_1    l2_|_3    rule_1    rule_2    rule_1    l2_7_1    rule_1    rule_2    rule_1    solved    solved    rule_2    rule_1    go_bot    rule_2    rule_1    l2_-_1    rule_1    rule_1    rule_1
+(5,5,J)   (4,5,|)   (3,5,7)   (5,4,L)   (4,4,7)   (5,2,J)   (4,2,|)   (4,0,F)   (4,1,J)   (3,3,7)   (3,0,L)   (2,4,F)   (2,5,J)   (2,3,J)   (0,4,F)   (1,4,J)   (2,0,F)   (2,1,J)   (0,2,7)   (2,3,J)  (Output)
+F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7    F-7#F7
+L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L.....    L....|    L....|    L..FJ|    L..FJ|    L..FJ|    L7.FJ|    L7|FJ|    L7|FJ|
+F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JF. -> F..JFJ -> F..JFJ -> F..JFJ -> F..JFJ -> F..JFJ -> FJ.JFJ -> FJ.JFJ -> FJ.JFJ -> FJLJFJ
+L..7..    L..7..    L..7.7    L..7L7    L..7L7    L..7L7    L..7L7    L.F7L7    L.F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7    L7F7L7
+F.....    F....|    F....|    F....|    F...7|    F..L7|    F.|L7|    F.|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|    FJ|L7|
+L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ    L-J#LJ
+
+Para a parte 2, vamos começar colocando no deque novamente todos os fios definidos que possuem algum "open end". Eles podem ter 1 ou 2 "open end". Se tiver 1, colocar on top of the deque,
+Se tiver 2 "open end", colocar no bottom of the deque. (Tem que tomar cuidado, porque se todos tiverem 2 "open end", aí vai dar um loop infinito).
+Talvez, ao invés de uma Double-Ended Queue implementada como Circular Buffer, seria mais interessante uma Double-Linked List.
+Nós de fato iríamos passar procurando por todos os elementos que aplicam a rule_1 ou rule_2, um O(n).
+A Double-Linked List seria interessante para retirar qualquer elemento O(1), e adicionar nas pontas O(1).
+Para detectar os loops, utilizaremos UnionFind. A ideia é, antes de colocar um elemento Definido, checaremos se os dois adjacentes que conectam ele pertencem ao mesmo Set, se sim, então
+é porque existe um loop.
+
+initial deque: (0,2,7)  (0,4,F)  (0,5,7)  (1,0,L)  (2,0,F)  (2,3,J)  (2,4,F)  (3,0,L)  (3,3,7)  (4,0,F)  (5,2,J)  (5,4,L)  (5,5,J)
+
+current deque: (2,3,J)  (0,2,7)
+
+
+Regras:
+1. Considere um fio $f$. Dentre os 4 adjacentes, se existem dois fios $f_1$ e $f_2$ definidos que apontam para $f$, então $f$ estará definido, sendo o correspondente que liga $f_1$ e $f_2$.
+   Se cai na regra 1, nós não adicionamos no deque, porque não haverá um "open end".
+2. Confiando nas propriedades do input (e no fato que cada fio quebrado '.' tem que ligar exatamente duas pontas), se não houver como ligar duas direções (por exemplo, em cima e na esquerda),
+   então o fio estará determinado, de maneira que ligue as outras duas direções que sobraram (baixo e direita, sendo portanto um 'F').
+   Se cai na regra 2, nós adicionamos no deque, pois poderá ter "open end", ou seja, mais fios adjacentes para analisar.
+3. Se não cair na regra 1 ou 2, então teremos mais que uma possibilidade. Como o fio $f$ que estamos considerando na parte 2 é adjacente a um fio definido (no deque), então necessariamente
+   só haverá DUAS ou TRÊS possibilidades para ele. A ideia é testar essas DUAS ou TRES possibilidades e ir eliminando.
+   Por exemplo, para o (5,5,J) que possui "open end", o adjacente (4,5,.) possui DUAS possibilidades '|' ou '7'. Se colocássemos o '|', não tem nenhum problema imediato, mas se
+   colocássemos o '7' e recursivamente analisassemos o "open end" dele, iríamos analisar o (4,4,.) que, pela Regra 1, teria que ser um 'F'. Neste caso, um loop pequeno se fecharia,
+   o que seria uma contradição. Assim, determinamos o (4,5,|), e depois adicionamos ele no deque.
+4. Se um fio tiver 2 "open end", colocar ele no bottom of the deque. Na verdade, é melhor usarmos uma Double-Ended Queue para este problema.

@@ -17,6 +17,6 @@ all: $(OUT_FILES)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< -o $@
 
 clean:
-	rm -f *.out *\~
+	rm -f *.out *\~ *.d
 
 -include $(DEPS)
